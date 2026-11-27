@@ -1,0 +1,9 @@
+# Build outputs
+/snoopy_game
+/snoopy_game.exe
+/src/*.o
+
+# Local game data
+/save*.txt
+/scores.txt
+/SZZQ

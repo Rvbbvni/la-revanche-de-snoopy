@@ -58,10 +58,11 @@
 /* ========================================================================= */
 /*                              TOUCHES CLAVIER                             */
 /* ========================================================================= */
-#define KEY_UP_ARROW        72
-#define KEY_DOWN_ARROW      80
-#define KEY_LEFT_ARROW      75
-#define KEY_RIGHT_ARROW     77
+/* Codes internes distincts des caracteres ASCII (ex. 'P' et 'K'). */
+#define KEY_UP_ARROW        256
+#define KEY_DOWN_ARROW      257
+#define KEY_LEFT_ARROW      258
+#define KEY_RIGHT_ARROW     259
 
 #define KEY_UP_Z            'z'
 #define KEY_UP_Z_MAJ        'Z'

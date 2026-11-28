@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "../include/console_utils.h"
+#include "../include/constants.h"
 
 #ifdef _WIN32
     #include <windows.h>
@@ -59,7 +60,15 @@
     int console_get_key(void) {
         int key = _getch();
         if (key == 0 || key == 224) {
-            key = _getch();
+            /* Les codes scan Windows ne doivent pas etre confondus avec ASCII:
+             * 80 est aussi 'P' (pause), et 75 est aussi 'K' (sauvegarde). */
+            switch (_getch()) {
+                case 72: return KEY_UP_ARROW;
+                case 80: return KEY_DOWN_ARROW;
+                case 75: return KEY_LEFT_ARROW;
+                case 77: return KEY_RIGHT_ARROW;
+                default: return 0;
+            }
         }
         return key;
     }
@@ -201,6 +210,22 @@
         return (select(STDIN_FILENO + 1, &readfds, NULL, NULL, &timeout) > 0);
     }
 
+    static int read_stdin_byte(unsigned char *byte, long timeoutMicroseconds) {
+        fd_set readfds;
+        FD_ZERO(&readfds);
+        FD_SET(STDIN_FILENO, &readfds);
+
+        struct timeval timeout;
+        timeout.tv_sec = timeoutMicroseconds / 1000000L;
+        timeout.tv_usec = timeoutMicroseconds % 1000000L;
+
+        if (select(STDIN_FILENO + 1, &readfds, NULL, NULL, &timeout) <= 0) {
+            return 0;
+        }
+
+        return read(STDIN_FILENO, byte, 1) == 1;
+    }
+
     int console_get_key(void) {
         unsigned char ch = 0;
         if (read(STDIN_FILENO, &ch, 1) <= 0) {
@@ -210,25 +235,33 @@
         /* Gestion des sequences d'echappement ANSI pour les touches flechees */
         if (ch == 27) { /* Touche ESC */
             /* Regarder s'il y a des octets suivants sans bloquer trop longtemps */
-            fd_set readfds;
-            FD_ZERO(&readfds);
-            FD_SET(STDIN_FILENO, &readfds);
-            struct timeval timeout = {0, 50000}; /* 50ms */
+            unsigned char sequenceStart = 0;
+            if (read_stdin_byte(&sequenceStart, 50000L)) { /* 50ms */
+                if (sequenceStart == '[' || sequenceStart == 'O') {
+                    /* CSI peut inclure des parametres (ex. ESC [ 1 ; 5 A).
+                     * On lit jusqu'au caractere final et on ignore les
+                     * variantes de repetition/modificateur du terminal. */
+                    unsigned char finalByte = 0;
+                    int bytesRead = 0;
+                    int sequenceLength = 0;
 
-            if (select(STDIN_FILENO + 1, &readfds, NULL, NULL, &timeout) > 0) {
-                unsigned char seq[2];
-                if (read(STDIN_FILENO, &seq[0], 1) > 0) {
-                    if (seq[0] == '[') {
-                        if (read(STDIN_FILENO, &seq[1], 1) > 0) {
-                            switch (seq[1]) {
-                                case 'A': return 72; /* Fleche Haut */
-                                case 'B': return 80; /* Fleche Bas */
-                                case 'C': return 77; /* Fleche Droite */
-                                case 'D': return 75; /* Fleche Gauche */
-                                default: break;
-                            }
+                    do {
+                        bytesRead = read_stdin_byte(&finalByte, 50000L);
+                        sequenceLength++;
+                    } while (bytesRead && sequenceLength < 16 &&
+                             (finalByte < 0x40 || finalByte > 0x7E));
+
+                    if (bytesRead) {
+                        switch (finalByte) {
+                            case 'A': return KEY_UP_ARROW;
+                            case 'B': return KEY_DOWN_ARROW;
+                            case 'C': return KEY_RIGHT_ARROW;
+                            case 'D': return KEY_LEFT_ARROW;
+                            default: return 0;
                         }
                     }
+
+                    return 0;
                 }
             }
             return 27; /* Simple touche Echap */

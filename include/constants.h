@@ -1,6 +1,6 @@
 /**
  * @file constants.h
- * @brief Constantes globales du projet "La revanche de Snoopy".
+ * @brief Constantes globales du jeu "La Revanche de Snoopy".
  * 
  * Contient les dimensions de la grille, les identifiants d'éléments de décor,
  * les temps impartis, les codes touches et les couleurs d'affichage.
@@ -14,7 +14,7 @@
 /* ========================================================================= */
 #define MAP_ROWS            10      /**< Nombre de lignes de la matrice */
 #define MAP_COLS            20      /**< Nombre de colonnes de la matrice */
-#define TOTAL_LEVELS        4       /**< Nombre minimum de niveaux (1 par membre d'equipe) */
+#define TOTAL_LEVELS        4       /**< Nombre total de niveaux */
 
 /* ========================================================================= */
 /*                              PARAMETRES DE JEU                            */

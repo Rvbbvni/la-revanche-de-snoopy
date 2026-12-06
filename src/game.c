@@ -56,12 +56,14 @@ void game_next_level(GameState *state) {
     if (state->level.levelNumber < TOTAL_LEVELS) {
         int nextLevel = state->level.levelNumber + 1;
         console_set_color(COLOR_YELLOW, COLOR_BLACK);
-        printf("  Code d'acces direct au Niveau %d : [%s]\n\n", 
+        printf("  Code d'acces direct au Niveau %d : [%s]\n\n",
                nextLevel, level_get_password(nextLevel));
 
         console_set_color(COLOR_LIGHTCYAN, COLOR_BLACK);
         printf("Appuyez sur une touche pour lancer le Niveau %d...", nextLevel);
         console_reset_color();
+        console_sleep(150);
+        console_flush_input();
         console_get_key();
 
         state->level.levelNumber = nextLevel;
@@ -69,9 +71,18 @@ void game_next_level(GameState *state) {
         snprintf(levelPath, sizeof(levelPath), "levels/level%d.txt", nextLevel);
 
         state->snoopy.birdsCollected = 0;
-        level_load_from_file(levelPath, &state->level, &state->snoopy);
+        if (!level_load_from_file(levelPath, &state->level, &state->snoopy)) {
+            console_clear();
+            console_set_color(COLOR_LIGHTRED, COLOR_BLACK);
+            printf("Erreur : Impossible de charger le fichier du niveau %d !\n", nextLevel);
+            console_reset_color();
+            console_sleep(1500);
+            state->quitRequested = 1;
+            return;
+        }
         state->timeRemaining = TIME_LIMIT_SECONDS;
         state->blinkVisible = 1;
+        console_clear();
     } else {
         /* Tous les niveaux ont ete gagnes */
         state->isVictory = 1;
@@ -79,6 +90,12 @@ void game_next_level(GameState *state) {
 }
 
 void game_handle_input(GameState *state, int key) {
+    /* Quitter vers le menu principal (meme en pause) */
+    if (key == KEY_ESCAPE) {
+        state->quitRequested = 1;
+        return;
+    }
+
     /* Gestion de la pause */
     if (key == KEY_PAUSE || key == 'P') {
         state->isPaused = !state->isPaused;
@@ -95,12 +112,16 @@ void game_handle_input(GameState *state, int key) {
         if (save_game(saveName, state)) {
             console_set_color(COLOR_LIGHTGREEN, COLOR_BLACK);
             printf("\nPartie sauvegardee avec succes sous '%s' !\n", saveName);
+            console_reset_color();
+            console_sleep(1500);
+            state->quitRequested = 1;
         } else {
             console_set_color(COLOR_LIGHTRED, COLOR_BLACK);
-            printf("\nErreur lors de la sauvegarde !\n");
+            printf("\nErreur lors de la sauvegarde ! Reprise de la partie...\n");
+            console_reset_color();
+            console_sleep(1500);
+            console_clear();
         }
-        console_sleep(1500);
-        state->quitRequested = 1;
         return;
     }
 
@@ -138,10 +159,6 @@ void game_handle_input(GameState *state, int key) {
             snoopy_move(state, 0, 1);
             break;
 
-        case KEY_ESCAPE:
-            state->quitRequested = 1;
-            break;
-
         default:
             break;
     }
@@ -150,15 +167,24 @@ void game_handle_input(GameState *state, int key) {
 void game_update(GameState *state) {
     if (state->isPaused) return;
 
+    if (level_is_completed(state)) {
+        game_next_level(state);
+        return;
+    }
+
     /* Mise a jour de chaque balle du niveau */
+    int livesBefore = state->snoopy.lives;
     for (int i = 0; i < state->level.ballCount; i++) {
         if (state->level.balls[i].active) {
             ball_update(&state->level.balls[i], state);
+            if (state->snoopy.lives != livesBefore || state->isGameOver) {
+                break;
+            }
         }
     }
 
     /* Verification de la reussite du niveau */
-    if (level_is_completed(state)) {
+    if (!state->isGameOver && level_is_completed(state)) {
         game_next_level(state);
     }
 }
@@ -167,65 +193,137 @@ void game_run_loop(GameState *state) {
     long long lastTimerTick = console_get_time_ms();
     long long lastBallTick = lastTimerTick;
     long long lastBlinkToggle = lastTimerTick;
+    long long pauseStartMs = lastTimerTick;
     const long long ballIntervalMs = 1000 / 3; /* Deplacement balle ~3 fois/sec */
 
     console_clear();
+    console_flush_input();
     level_display(state);
 
     while (!state->isGameOver && !state->isVictory && !state->quitRequested) {
         int needsRedraw = 0;
 
-        /* 1. Traitement des entrees utilisateur */
+        /* 1. Traitement des entrees utilisateur (sans accumulation de repetition auto) */
         if (console_key_pressed()) {
-            int key = console_get_key();
-            int wasPaused = state->isPaused;
-            game_handle_input(state, key);
-            if (state->isPaused != wasPaused) {
-                long long now = console_get_time_ms();
-                lastTimerTick = now;
-                lastBallTick = now;
-                lastBlinkToggle = now;
+            int lastProcessedKey = -1;
+            int actionsThisFrame = 0;
+
+            while (console_key_pressed() && !state->isGameOver && !state->isVictory && !state->quitRequested) {
+                int key = console_get_key();
+                if (key == 0 || key == lastProcessedKey) {
+                    continue;
+                }
+                lastProcessedKey = key;
+
+                int wasPaused = state->isPaused;
+                int livesBefore = state->snoopy.lives;
+                long long beforeInput = console_get_time_ms();
+
+                game_handle_input(state, key);
+                actionsThisFrame++;
+                needsRedraw = 1;
+
+                long long afterInput = console_get_time_ms();
+                if (!wasPaused && state->isPaused) {
+                    pauseStartMs = afterInput;
+                    console_flush_input();
+                    break;
+                } else if (wasPaused && !state->isPaused) {
+                    long long pausedDuration = afterInput - pauseStartMs;
+                    if (pausedDuration > 0) {
+                        lastTimerTick += pausedDuration;
+                        lastBallTick += pausedDuration;
+                        lastBlinkToggle += pausedDuration;
+                    }
+                    console_flush_input();
+                    break;
+                } else if ((key == KEY_SAVE || key == 'K') && !state->quitRequested) {
+                    long long dialogDuration = afterInput - beforeInput;
+                    if (dialogDuration > 0) {
+                        lastTimerTick += dialogDuration;
+                        lastBallTick += dialogDuration;
+                        lastBlinkToggle += dialogDuration;
+                    }
+                    console_flush_input();
+                    break;
+                }
+
+                if (state->snoopy.lives != livesBefore && !state->isGameOver) {
+                    lastTimerTick = afterInput;
+                    lastBallTick = afterInput;
+                    lastBlinkToggle = afterInput;
+                    console_flush_input();
+                    break;
+                }
+
+                /* Transition immediate des la collecte du 4e oiseau */
+                if (!state->isPaused && !state->isGameOver && !state->quitRequested && level_is_completed(state)) {
+                    game_next_level(state);
+                    long long afterTransition = console_get_time_ms();
+                    lastTimerTick = afterTransition;
+                    lastBallTick = afterTransition;
+                    lastBlinkToggle = afterTransition;
+                    break;
+                }
+
+                if (actionsThisFrame >= 2) {
+                    console_flush_input();
+                    break;
+                }
             }
-            needsRedraw = 1;
         }
 
-        /* 2. Gestion du chronometre (1 tick par seconde) */
-        if (!state->isPaused) {
+        /* 2. Gestion du chronometre, clignotement et balles */
+        if (!state->isPaused && !state->isGameOver && !state->isVictory && !state->quitRequested) {
             long long now = console_get_time_ms();
             if ((now - lastTimerTick) >= 1000) {
-                lastTimerTick = now;
+                lastTimerTick += 1000;
+                if ((now - lastTimerTick) >= 1000) {
+                    lastTimerTick = now;
+                }
                 if (state->timeRemaining > 0) {
                     state->timeRemaining--;
                 }
                 if (state->timeRemaining <= 0) {
                     snoopy_lose_life(state);
+                    lastTimerTick = now;
+                    lastBallTick = now;
+                    lastBlinkToggle = now;
                 }
                 needsRedraw = 1;
             }
 
-            if ((now - lastBlinkToggle) >= BLINK_INTERVAL_MS) {
-                lastBlinkToggle = now;
+            if (!state->isGameOver && (now - lastBlinkToggle) >= BLINK_INTERVAL_MS) {
+                lastBlinkToggle += BLINK_INTERVAL_MS;
+                if ((now - lastBlinkToggle) >= BLINK_INTERVAL_MS) {
+                    lastBlinkToggle = now;
+                }
                 state->blinkVisible = !state->blinkVisible;
                 needsRedraw = 1;
             }
 
             /* 3. Mise a jour des balles */
-            if ((now - lastBallTick) >= ballIntervalMs) {
-                lastBallTick = now;
+            if (!state->isGameOver && (now - lastBallTick) >= ballIntervalMs) {
+                lastBallTick += ballIntervalMs;
+                if ((now - lastBallTick) >= ballIntervalMs) {
+                    lastBallTick = now;
+                }
                 int previousLevel = state->level.levelNumber;
+                int livesBefore = state->snoopy.lives;
                 game_update(state);
-                if (state->level.levelNumber != previousLevel || state->isVictory) {
-                    long long afterTransition = console_get_time_ms();
-                    lastTimerTick = afterTransition;
-                    lastBallTick = afterTransition;
-                    lastBlinkToggle = afterTransition;
+                if (state->level.levelNumber != previousLevel || state->isVictory ||
+                    (state->snoopy.lives != livesBefore && !state->isGameOver)) {
+                    long long afterEvent = console_get_time_ms();
+                    lastTimerTick = afterEvent;
+                    lastBallTick = afterEvent;
+                    lastBlinkToggle = afterEvent;
                 }
                 needsRedraw = 1;
             }
         }
 
         /* 4. Rafraichissement visuel */
-        if (needsRedraw) {
+        if (needsRedraw && !state->isGameOver && !state->isVictory && !state->quitRequested) {
             level_display(state);
         }
 

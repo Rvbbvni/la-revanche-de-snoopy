@@ -1,4 +1,6 @@
 # Build outputs
+/build/
+/cmake-build-*/
 /snoopy_game
 /snoopy_game.exe
 /src/*.o
@@ -7,3 +9,5 @@
 /save*.txt
 /scores.txt
 /SZZQ
+
+/.idea

@@ -18,7 +18,7 @@
     #include <conio.h>
 
     void console_init(void) {
-        SetConsoleTitle("La revanche de Snoopy - ECE ING3");
+        SetConsoleTitle("La Revanche de Snoopy");
         SetConsoleOutputCP(850);
         SetConsoleCP(850);
         console_hide_cursor();
@@ -132,7 +132,7 @@
         raw.c_cc[VTIME] = 0;
         tcsetattr(STDIN_FILENO, TCSANOW, &raw);
 
-        printf("\033]0;La revanche de Snoopy - ECE ING3\007"); /* Titre */
+        printf("\033]0;La Revanche de Snoopy\007"); /* Titre */
         console_hide_cursor();
         fflush(stdout);
     }
@@ -290,3 +290,9 @@
     }
 
 #endif
+
+void console_flush_input(void) {
+    while (console_key_pressed()) {
+        (void)console_get_key();
+    }
+}

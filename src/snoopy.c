@@ -4,8 +4,18 @@
  */
 
 #include "../include/snoopy.h"
+#include "../include/ball.h"
 #include "../include/constants.h"
 #include "../include/level.h"
+
+static void snoopy_check_balls_at_pos(GameState *state) {
+    for (int i = 0; i < state->level.ballCount; i++) {
+        if (ball_check_collision_snoopy(&state->level.balls[i], &state->snoopy)) {
+            snoopy_lose_life(state);
+            return;
+        }
+    }
+}
 
 void snoopy_init(Snoopy *snoopy, Position startPos, int lives, int score) {
     snoopy->pos = startPos;
@@ -93,6 +103,7 @@ int snoopy_move(GameState *state, int dirX, int dirY) {
     if (targetCell == ID_EMPTY) {
         state->snoopy.pos.x = newX;
         state->snoopy.pos.y = newY;
+        snoopy_check_balls_at_pos(state);
         return 1;
     }
 
@@ -102,6 +113,7 @@ int snoopy_move(GameState *state, int dirX, int dirY) {
         state->level.matrix[newX][newY] = ID_EMPTY;
         state->snoopy.pos.x = newX;
         state->snoopy.pos.y = newY;
+        snoopy_check_balls_at_pos(state);
         return 1;
     }
 
@@ -116,6 +128,7 @@ int snoopy_move(GameState *state, int dirX, int dirY) {
         if (snoopy_push_block(state, newX, newY, dirX, dirY, 0)) {
             state->snoopy.pos.x = newX;
             state->snoopy.pos.y = newY;
+            snoopy_check_balls_at_pos(state);
             return 1;
         }
         return 0;
@@ -126,6 +139,7 @@ int snoopy_move(GameState *state, int dirX, int dirY) {
         if (snoopy_push_block(state, newX, newY, dirX, dirY, 1)) {
             state->snoopy.pos.x = newX;
             state->snoopy.pos.y = newY;
+            snoopy_check_balls_at_pos(state);
             return 1;
         }
         return 0;

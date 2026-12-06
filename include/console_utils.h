@@ -76,6 +76,12 @@ int console_key_pressed(void);
 int console_get_key(void);
 
 /**
+ * @brief Vide le tampon des entrees clavier en attente.
+ * @return void
+ */
+void console_flush_input(void);
+
+/**
  * @brief Suspend l'execution pendant un nombre specifie de millisecondes.
  * @param[in] ms Duree en millisecondes.
  * @return void

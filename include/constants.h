@@ -64,19 +64,11 @@
 #define KEY_LEFT_ARROW      258
 #define KEY_RIGHT_ARROW     259
 
-#define KEY_UP_Z            'z'
-#define KEY_UP_Z_MAJ        'Z'
-#define KEY_DOWN_S          's'
-#define KEY_DOWN_S_MAJ      'S'
-#define KEY_LEFT_Q          'q'
-#define KEY_LEFT_Q_MAJ      'Q'
-#define KEY_RIGHT_D         'd'
-#define KEY_RIGHT_D_MAJ     'D'
-
 #define KEY_BREAK_SPACE     ' '     /**< Touche pour casser un bloc */
 #define KEY_BREAK_B         'b'     /**< Alternative pour casser */
 #define KEY_PAUSE           'p'     /**< Touche pause */
-#define KEY_SAVE            'k'     /**< Touche sauvegarde rapide en jeu */
+#define KEY_SAVE            's'     /**< Touche sauvegarde en jeu (cahier des charges) */
+#define KEY_SAVE_ALT        'k'     /**< Raccourci alternatif sauvegarde */
 #define KEY_ESCAPE          27      /**< Touche Echap */
 
 /* ========================================================================= */

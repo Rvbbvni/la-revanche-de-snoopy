@@ -10,6 +10,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "../include/console_utils.h"
 #include "../include/constants.h"
 
@@ -43,6 +44,14 @@
         SetConsoleCursorInfo(hConsole, &cursorInfo);
     }
 
+    static void console_show_cursor(void) {
+        HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
+        CONSOLE_CURSOR_INFO cursorInfo;
+        GetConsoleCursorInfo(hConsole, &cursorInfo);
+        cursorInfo.bVisible = TRUE;
+        SetConsoleCursorInfo(hConsole, &cursorInfo);
+    }
+
     void console_set_color(int textColor, int bgColor) {
         HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
         WORD attribute = (WORD)((bgColor << 4) | (textColor & 0x0F));
@@ -71,6 +80,49 @@
             }
         }
         return key;
+    }
+
+    void console_flush_input(void) {
+        while (_kbhit()) {
+            (void)_getch();
+        }
+    }
+
+    int console_read_line(char *buffer, int maxLen) {
+        if (!buffer || maxLen <= 1) return 0;
+
+        console_flush_input();
+        console_show_cursor();
+        fflush(stdout);
+
+        if (!fgets(buffer, maxLen, stdin)) {
+            buffer[0] = '\0';
+            console_hide_cursor();
+            return 0;
+        }
+
+        size_t len = strlen(buffer);
+        if (len > 0 && buffer[len - 1] == '\n') {
+            buffer[--len] = '\0';
+        } else {
+            int ch;
+            while ((ch = getchar()) != '\n' && ch != EOF) {}
+        }
+        while (len > 0 && (buffer[len - 1] == '\r' || buffer[len - 1] == ' ' || buffer[len - 1] == '\t')) {
+            buffer[--len] = '\0';
+        }
+
+        size_t start = 0;
+        while (buffer[start] == ' ' || buffer[start] == '\t') {
+            start++;
+        }
+        if (start > 0) {
+            memmove(buffer, buffer + start, len - start + 1);
+            len -= start;
+        }
+
+        console_hide_cursor();
+        return len > 0;
     }
 
     void console_sleep(int ms) {
@@ -108,6 +160,7 @@
     #include <sys/time.h>
 
     static struct termios original_termios;
+    static struct termios raw_termios;
     static int termios_saved = 0;
 
     static void restore_terminal_mode(void) {
@@ -125,12 +178,12 @@
             atexit(restore_terminal_mode);
         }
 
-        struct termios raw = original_termios;
+        raw_termios = original_termios;
         /* Mode raw : desactiver echo et mode canonique (lecture sans Enter) */
-        raw.c_lflag &= ~(ECHO | ICANON);
-        raw.c_cc[VMIN] = 0;
-        raw.c_cc[VTIME] = 0;
-        tcsetattr(STDIN_FILENO, TCSANOW, &raw);
+        raw_termios.c_lflag &= ~(ECHO | ICANON);
+        raw_termios.c_cc[VMIN] = 0;
+        raw_termios.c_cc[VTIME] = 0;
+        tcsetattr(STDIN_FILENO, TCSANOW, &raw_termios);
 
         printf("\033]0;La revanche de Snoopy - ECE ING3\007"); /* Titre */
         console_hide_cursor();
@@ -227,6 +280,11 @@
     }
 
     int console_get_key(void) {
+        /* Attendre de maniere bloquante qu'une touche soit disponible (comme _getch) */
+        while (!console_key_pressed()) {
+            console_sleep(10);
+        }
+
         unsigned char ch = 0;
         if (read(STDIN_FILENO, &ch, 1) <= 0) {
             return 0;
@@ -268,6 +326,61 @@
         }
 
         return (int)ch;
+    }
+
+    void console_flush_input(void) {
+        if (termios_saved) {
+            tcflush(STDIN_FILENO, TCIFLUSH);
+        } else {
+            unsigned char dump;
+            while (console_key_pressed() && read(STDIN_FILENO, &dump, 1) == 1) {}
+        }
+    }
+
+    int console_read_line(char *buffer, int maxLen) {
+        if (!buffer || maxLen <= 1) return 0;
+
+        console_flush_input();
+        if (termios_saved) {
+            tcsetattr(STDIN_FILENO, TCSANOW, &original_termios);
+        }
+        printf("\033[?25h");
+        fflush(stdout);
+
+        if (!fgets(buffer, maxLen, stdin)) {
+            buffer[0] = '\0';
+            if (termios_saved) {
+                tcsetattr(STDIN_FILENO, TCSANOW, &raw_termios);
+            }
+            console_hide_cursor();
+            return 0;
+        }
+
+        size_t len = strlen(buffer);
+        if (len > 0 && buffer[len - 1] == '\n') {
+            buffer[--len] = '\0';
+        } else {
+            int ch;
+            while ((ch = getchar()) != '\n' && ch != EOF) {}
+        }
+        while (len > 0 && (buffer[len - 1] == '\r' || buffer[len - 1] == ' ' || buffer[len - 1] == '\t')) {
+            buffer[--len] = '\0';
+        }
+
+        size_t start = 0;
+        while (buffer[start] == ' ' || buffer[start] == '\t') {
+            start++;
+        }
+        if (start > 0) {
+            memmove(buffer, buffer + start, len - start + 1);
+            len -= start;
+        }
+
+        if (termios_saved) {
+            tcsetattr(STDIN_FILENO, TCSANOW, &raw_termios);
+        }
+        console_hide_cursor();
+        return len > 0;
     }
 
     void console_sleep(int ms) {

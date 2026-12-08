@@ -62,6 +62,7 @@ void game_next_level(GameState *state) {
         console_set_color(COLOR_LIGHTCYAN, COLOR_BLACK);
         printf("Appuyez sur une touche pour lancer le Niveau %d...", nextLevel);
         console_reset_color();
+        console_flush_input();
         console_get_key();
 
         state->level.levelNumber = nextLevel;
@@ -88,11 +89,11 @@ void game_handle_input(GameState *state, int key) {
     /* Si le jeu est en pause, ignorer les autres commandes */
     if (state->isPaused) return;
 
-    /* Sauvegarde a tout moment avec 'K' */
-    if (key == KEY_SAVE || key == 'K') {
+    /* Sauvegarde a tout moment avec 'S' (ou 'K') */
+    if (key == KEY_SAVE || key == 'S' || key == KEY_SAVE_ALT || key == 'K') {
         char saveName[MAX_PATH_LEN] = {0};
         menu_ask_save_name(saveName, sizeof(saveName));
-        if (save_game(saveName, state)) {
+        if (saveName[0] != '\0' && save_game(saveName, state)) {
             console_set_color(COLOR_LIGHTGREEN, COLOR_BLACK);
             printf("\nPartie sauvegardee avec succes sous '%s' !\n", saveName);
         } else {
@@ -110,31 +111,21 @@ void game_handle_input(GameState *state, int key) {
         return;
     }
 
-    /* Deplacements de Snoopy */
+    /* Deplacements de Snoopy (fleches directionnelles) */
     switch (key) {
         case KEY_UP_ARROW:
-        case KEY_UP_Z:
-        case KEY_UP_Z_MAJ:
             snoopy_move(state, -1, 0);
             break;
 
         case KEY_DOWN_ARROW:
-        case KEY_DOWN_S:
-        case KEY_DOWN_S_MAJ:
-        case 'x':
-        case 'X':
             snoopy_move(state, 1, 0);
             break;
 
         case KEY_LEFT_ARROW:
-        case KEY_LEFT_Q:
-        case KEY_LEFT_Q_MAJ:
             snoopy_move(state, 0, -1);
             break;
 
         case KEY_RIGHT_ARROW:
-        case KEY_RIGHT_D:
-        case KEY_RIGHT_D_MAJ:
             snoopy_move(state, 0, 1);
             break;
 
@@ -147,18 +138,32 @@ void game_handle_input(GameState *state, int key) {
     }
 }
 
+void game_toggle_blink(GameState *state) {
+    if (!state || state->isPaused) return;
+
+    state->blinkVisible = !state->blinkVisible;
+    if (state->blinkVisible &&
+        state->level.matrix[state->snoopy.pos.x][state->snoopy.pos.y] == ID_BLOCK_BLINKING) {
+        snoopy_lose_life(state);
+    }
+}
+
 void game_update(GameState *state) {
     if (state->isPaused) return;
 
     /* Mise a jour de chaque balle du niveau */
+    int previousLives = state->snoopy.lives;
     for (int i = 0; i < state->level.ballCount; i++) {
         if (state->level.balls[i].active) {
             ball_update(&state->level.balls[i], state);
+            if (state->isGameOver || state->snoopy.lives < previousLives) {
+                break;
+            }
         }
     }
 
     /* Verification de la reussite du niveau */
-    if (level_is_completed(state)) {
+    if (!state->isGameOver && level_is_completed(state)) {
         game_next_level(state);
     }
 }
@@ -179,8 +184,14 @@ void game_run_loop(GameState *state) {
         if (console_key_pressed()) {
             int key = console_get_key();
             int wasPaused = state->isPaused;
+            int previousLevel = state->level.levelNumber;
             game_handle_input(state, key);
-            if (state->isPaused != wasPaused) {
+            if (!state->isGameOver && !state->quitRequested && level_is_completed(state)) {
+                game_next_level(state);
+            }
+            if (state->isPaused != wasPaused ||
+                state->level.levelNumber != previousLevel ||
+                state->isVictory) {
                 long long now = console_get_time_ms();
                 lastTimerTick = now;
                 lastBallTick = now;
@@ -205,7 +216,7 @@ void game_run_loop(GameState *state) {
 
             if ((now - lastBlinkToggle) >= BLINK_INTERVAL_MS) {
                 lastBlinkToggle = now;
-                state->blinkVisible = !state->blinkVisible;
+                game_toggle_blink(state);
                 needsRedraw = 1;
             }
 

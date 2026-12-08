@@ -51,6 +51,15 @@ void game_handle_input(GameState *state, int key);
 void game_update(GameState *state);
 
 /**
+ * @brief Alterne l'etat des blocs clignotants et applique la perte de vie si un bloc
+ *        reapparait sur la position de Snoopy.
+ * 
+ * @param[in,out] state Pointeur vers l'etat de jeu.
+ * @return void
+ */
+void game_toggle_blink(GameState *state);
+
+/**
  * @brief Passe au niveau suivant apres victoire ou declenche la victoire finale.
  * 
  * @param[in,out] state Pointeur vers l'etat de jeu.

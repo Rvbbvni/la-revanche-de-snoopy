@@ -60,14 +60,14 @@ void menu_display_rules(void) {
     printf("  Recuperer les 4 oiseaux (B) situes dans les coins en moins de 120s.\n\n");
 
     printf(" Personnage (Snoopy - S) :\n");
-    printf("  - Deplacement : Fleches directionnelles ou Z, Q, S, D (X aussi pour descendre).\n");
+    printf("  - Deplacement : Touches flechees (Haut, Bas, Gauche, Droite).\n");
     printf("  - Casser un bloc : Touche Espace ou 'B'.\n");
     printf("  - Vies : 3 vies au depart. A 0 vie, c'est le Game Over.\n\n");
 
     printf(" Obstacles et Elements :\n");
     printf("  - # (Bloc cassable) : Peut etre detruit avec Espace.\n");
     printf("  - > (Bloc fleche auto) : Pousse une fois, glisse jusqu'a un mur.\n");
-    printf("  - + (Bloc poussable) : Poussable case par case.\n");
+    printf("  - + (Bloc poussable) : Poussable une seule fois case par case.\n");
     printf("  - X (Bloc piege) : Mort instantanee au contact !\n");
     printf("  - = (Bloc invincible) : Ne peut etre ni traverse ni detruit.\n");
     printf("  - ~ (Bloc clignotant) : Apparait et disparait.\n");
@@ -76,11 +76,12 @@ void menu_display_rules(void) {
 
     printf(" Commandes globales en jeu :\n");
     printf("  - 'P' : Mettre le jeu en Pause / Reprendre.\n");
-    printf("  - 'K' : Sauvegarder la partie en cours.\n\n");
+    printf("  - 'S' (ou 'K') : Sauvegarder la partie en cours.\n\n");
 
     console_set_color(COLOR_LIGHTGREEN, COLOR_BLACK);
     printf("Appuyez sur une touche pour revenir au menu principal...");
     console_reset_color();
+    console_flush_input();
     console_get_key();
 }
 
@@ -94,7 +95,7 @@ int menu_ask_password(void) {
     console_set_color(COLOR_WHITE, COLOR_BLACK);
     printf("Entrez le mot de passe du niveau (ex: SN01, SN02, ...) : ");
     char pwd[MAX_PASSWORD_LEN] = {0};
-    scanf("%15s", pwd);
+    console_read_line(pwd, sizeof(pwd));
 
     int levelNum = level_verify_password(pwd);
     if (levelNum > 0) {
@@ -136,6 +137,7 @@ void menu_display_scores(void) {
     console_set_color(COLOR_LIGHTGREEN, COLOR_BLACK);
     printf("Appuyez sur une touche pour revenir au menu principal...");
     console_reset_color();
+    console_flush_input();
     console_get_key();
 }
 
@@ -158,6 +160,7 @@ void menu_display_game_over(int finalScore) {
     printf("          Appuyez sur une touche pour revenir au menu principal...");
     console_reset_color();
     console_sleep(500);
+    console_flush_input();
     console_get_key();
 }
 
@@ -180,18 +183,28 @@ void menu_display_victory(int finalScore) {
     console_set_color(COLOR_WHITE, COLOR_BLACK);
     printf(" Entrez votre nom pour enregistrer votre score : ");
     char playerName[MAX_NAME_LEN] = {0};
-    scanf("%31s", playerName);
+    if (!console_read_line(playerName, sizeof(playerName))) {
+        strncpy(playerName, "Joueur", sizeof(playerName) - 1);
+        playerName[sizeof(playerName) - 1] = '\0';
+    } else {
+        /* Remplacer les espaces pour garder un format simple dans scores.txt */
+        for (int i = 0; playerName[i] != '\0'; i++) {
+            if (playerName[i] == ' ' || playerName[i] == '\t') {
+                playerName[i] = '_';
+            }
+        }
+    }
 
     save_high_score(DEFAULT_SCORES_FILE, playerName, finalScore);
 
     console_set_color(COLOR_LIGHTGREEN, COLOR_BLACK);
     printf("\n Score enregistre avec succes ! Appuyez sur une touche...");
     console_reset_color();
+    console_flush_input();
     console_get_key();
 }
 
 void menu_ask_save_name(char *buffer, int maxLen) {
-    (void)maxLen;
     console_clear();
     console_set_color(COLOR_LIGHTCYAN, COLOR_BLACK);
     printf("============================================================\n");
@@ -200,11 +213,12 @@ void menu_ask_save_name(char *buffer, int maxLen) {
 
     console_set_color(COLOR_WHITE, COLOR_BLACK);
     printf("Entrez le nom du fichier de sauvegarde (ex: save1.txt) : ");
-    scanf("%259s", buffer);
+    if (!console_read_line(buffer, maxLen) && buffer && maxLen > 0) {
+        buffer[0] = '\0';
+    }
 }
 
 void menu_ask_load_name(char *buffer, int maxLen) {
-    (void)maxLen;
     console_clear();
     console_set_color(COLOR_LIGHTCYAN, COLOR_BLACK);
     printf("============================================================\n");
@@ -213,5 +227,7 @@ void menu_ask_load_name(char *buffer, int maxLen) {
 
     console_set_color(COLOR_WHITE, COLOR_BLACK);
     printf("Entrez le nom du fichier a charger (ex: save1.txt) : ");
-    scanf("%259s", buffer);
+    if (!console_read_line(buffer, maxLen) && buffer && maxLen > 0) {
+        buffer[0] = '\0';
+    }
 }

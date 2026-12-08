@@ -90,6 +90,7 @@ int level_load_from_file(const char *filepath, Level *level, Snoopy *snoopy) {
                 }
             }
             level->initialMatrix[r][c] = level->matrix[r][c];
+            level->pushedBlocks[r][c] = 0;
         }
     }
 
@@ -105,17 +106,17 @@ void level_reset_positions(GameState *state) {
     for (int r = 0; r < MAP_ROWS; r++) {
         for (int c = 0; c < MAP_COLS; c++) {
             state->level.matrix[r][c] = state->level.initialMatrix[r][c];
+            state->level.pushedBlocks[r][c] = 0;
         }
     }
 
     /* Replacer Snoopy a sa position de depart */
     state->snoopy.pos = state->level.snoopySpawn;
     state->snoopy.lastMove.x = 0;
-    state->snoopy.lastMove.y = 0;
+    state->snoopy.lastMove.y = 1;
     state->snoopy.birdsCollected = 0;
-    if (state->level.matrix[state->snoopy.pos.x][state->snoopy.pos.y] == ID_BLOCK_BLINKING) {
-        state->blinkVisible = 0;
-    }
+    state->blinkVisible =
+        (state->level.matrix[state->snoopy.pos.x][state->snoopy.pos.y] == ID_BLOCK_BLINKING) ? 0 : 1;
 
     /* Replacer les balles aux positions de depart */
     for (int i = 0; i < state->level.ballCount; i++) {
@@ -257,7 +258,7 @@ void level_display(const GameState *state) {
 
     /* Guide des commandes rapides */
     console_set_color(COLOR_DARKGRAY, COLOR_BLACK);
-    printf(" Commandes: Fleches/ZQSD: Bouger | Espace: Casser | P: Pause | K: Sauver\n");
+    printf(" Commandes: Fleches: Bouger | Espace/B: Casser | P: Pause | S: Sauver\n");
     if (state->isPaused) {
         console_set_color(COLOR_WHITE, COLOR_RED);
         printf(" *** PARTIE EN PAUSE (Appuyez sur 'P' pour reprendre) ***\n");

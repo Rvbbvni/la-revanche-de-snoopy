@@ -49,6 +49,7 @@ typedef struct {
     char password[MAX_PASSWORD_LEN];        /**< Mot de passe pour acces direct */
     int matrix[MAP_ROWS][MAP_COLS];         /**< Matrice courante du niveau */
     int initialMatrix[MAP_ROWS][MAP_COLS];  /**< Matrice d'origine (en cas de perte de vie) */
+    int pushedBlocks[MAP_ROWS][MAP_COLS];   /**< 1 si le bloc a cette case a deja ete pousse */
     Position snoopySpawn;                   /**< Position initiale de Snoopy */
     Position initialBallPositions[MAX_BALLS]; /**< Positions initiales des balles */
     Ball balls[MAX_BALLS];                  /**< Tableau des balles */

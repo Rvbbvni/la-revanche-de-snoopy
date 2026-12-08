@@ -73,13 +73,13 @@ la_revanche_de_snoopy/
 
 | Action | Touches |
 |---|---|
-| **Haut** | Flèche Haut ou `Z` |
-| **Bas** | Flèche Bas, `S` ou `X` |
-| **Gauche** | Flèche Gauche ou `Q` |
-| **Droite** | Flèche Droite ou `D` |
+| **Haut** | Flèche Haut |
+| **Bas** | Flèche Bas |
+| **Gauche** | Flèche Gauche |
+| **Droite** | Flèche Droite |
 | **Casser un bloc** | `Espace` ou `B` |
 | **Pause** | `P` |
-| **Sauvegarde rapide** | `K` |
+| **Sauvegarde rapide** | `S` (ou `K`) |
 | **Quitter vers menu** | `Echap` |
 
 ---

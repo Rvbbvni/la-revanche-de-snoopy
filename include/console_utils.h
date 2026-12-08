@@ -76,6 +76,20 @@ int console_key_pressed(void);
 int console_get_key(void);
 
 /**
+ * @brief Vide le tampon d'entree clavier pour eviter les touches residuelles.
+ * @return void
+ */
+void console_flush_input(void);
+
+/**
+ * @brief Lit une ligne de texte en mode canonique avec echo (multiplateforme).
+ * @param[out] buffer Buffer recevant la chaine saisie (sans retour a la ligne).
+ * @param[in] maxLen Taille maximale du buffer en octets.
+ * @return 1 si une saisie non vide a ete lue, 0 sinon.
+ */
+int console_read_line(char *buffer, int maxLen);
+
+/**
  * @brief Suspend l'execution pendant un nombre specifie de millisecondes.
  * @param[in] ms Duree en millisecondes.
  * @return void

@@ -4,6 +4,7 @@
  */
 
 #include "../include/snoopy.h"
+#include "../include/ball.h"
 #include "../include/constants.h"
 #include "../include/level.h"
 
@@ -30,7 +31,22 @@ void snoopy_lose_life(GameState *state) {
     }
 }
 
+static int snoopy_check_ball_contact(GameState *state) {
+    for (int i = 0; i < state->level.ballCount; i++) {
+        if (ball_check_collision_snoopy(&state->level.balls[i], &state->snoopy)) {
+            snoopy_lose_life(state);
+            return 1;
+        }
+    }
+    return 0;
+}
+
 int snoopy_push_block(GameState *state, int blockX, int blockY, int dirX, int dirY, int isAuto) {
+    /* Regle du cahier des charges : un bloc poussable ne peut etre pousse qu'une seule fois */
+    if (state->level.pushedBlocks[blockX][blockY]) {
+        return 0;
+    }
+
     if (!isAuto) {
         /* Deplacement case par case (bloc standard) */
         int nextX = blockX + dirX;
@@ -41,6 +57,8 @@ int snoopy_push_block(GameState *state, int blockX, int blockY, int dirX, int di
             if (state->level.matrix[nextX][nextY] == ID_EMPTY) {
                 state->level.matrix[nextX][nextY] = ID_BLOCK_PUSHABLE;
                 state->level.matrix[blockX][blockY] = ID_EMPTY;
+                state->level.pushedBlocks[blockX][blockY] = 0;
+                state->level.pushedBlocks[nextX][nextY] = 1;
                 return 1;
             }
         }
@@ -64,6 +82,8 @@ int snoopy_push_block(GameState *state, int blockX, int blockY, int dirX, int di
         if (curX != blockX || curY != blockY) {
             state->level.matrix[blockX][blockY] = ID_EMPTY;
             state->level.matrix[curX][curY] = ID_BLOCK_AUTO_PUSH;
+            state->level.pushedBlocks[blockX][blockY] = 0;
+            state->level.pushedBlocks[curX][curY] = 1;
             return 1;
         }
         return 0;
@@ -93,6 +113,7 @@ int snoopy_move(GameState *state, int dirX, int dirY) {
     if (targetCell == ID_EMPTY) {
         state->snoopy.pos.x = newX;
         state->snoopy.pos.y = newY;
+        snoopy_check_ball_contact(state);
         return 1;
     }
 
@@ -102,6 +123,7 @@ int snoopy_move(GameState *state, int dirX, int dirY) {
         state->level.matrix[newX][newY] = ID_EMPTY;
         state->snoopy.pos.x = newX;
         state->snoopy.pos.y = newY;
+        snoopy_check_ball_contact(state);
         return 1;
     }
 
@@ -116,6 +138,7 @@ int snoopy_move(GameState *state, int dirX, int dirY) {
         if (snoopy_push_block(state, newX, newY, dirX, dirY, 0)) {
             state->snoopy.pos.x = newX;
             state->snoopy.pos.y = newY;
+            snoopy_check_ball_contact(state);
             return 1;
         }
         return 0;
@@ -126,6 +149,7 @@ int snoopy_move(GameState *state, int dirX, int dirY) {
         if (snoopy_push_block(state, newX, newY, dirX, dirY, 1)) {
             state->snoopy.pos.x = newX;
             state->snoopy.pos.y = newY;
+            snoopy_check_ball_contact(state);
             return 1;
         }
         return 0;

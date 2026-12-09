@@ -12,7 +12,7 @@ if %ERRORLEVEL% EQU 0 (
 )
 
 if defined GCC_CMD (
-    "%GCC_CMD%" -Wall -Wextra -std=c11 -Iinclude src\main.c src\game.c src\snoopy.c src\ball.c src\level.c src\menu.c src\save.c src\console_utils.c -o snoopy_game.exe
+    "%GCC_CMD%" -Wall -Wextra -std=c99 -Iinclude src\main.c src\game.c src\snoopy.c src\ball.c src\level.c src\menu.c src\save.c src\console_utils.c -o snoopy_game.exe
 ) else (
     where cmake >nul 2>nul
     if %ERRORLEVEL% EQU 0 (

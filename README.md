@@ -4,6 +4,8 @@ Jeu d'arcade et de reflexion en mode console inspire de **Snoopy's Magic Show**,
 
 Guidez Snoopy a travers 4 niveaux remplis d'obstacles, de pieges et de balles rebondissantes pour sauver les 4 oiseaux situes aux coins du plateau avant la fin du chronometre de 120 secondes.
 
+> **Pour lancer et tester le projet facilement** : consultez le guide detaille pas a pas dans [GUIDE_EXECUTION.md](GUIDE_EXECUTION.md).
+
 ---
 
 ## Structure du Jeu
@@ -34,9 +36,12 @@ la-revanche-de-snoopy/
 │   ├── level2.txt         # Niveau 2 : Blocs a glissement auto (>) et poussables (+)
 │   ├── level3.txt         # Niveau 3 : Blocs pieges mortels (X) et blocs invincibles (=)
 │   └── level4.txt         # Niveau 4 : Blocs clignotants (~) et 2 balles simultanees (O)
-├── CMakeLists.txt         # Configuration de compilation CMake
+├── CMakeLists.txt         # Configuration de compilation CMake (C99 + tests)
+├── Makefile               # Compilation et tests via GNU Make / MinGW
 ├── build.bat              # Script de compilation rapide sous Windows
 ├── build.sh               # Script de compilation rapide sous Linux / WSL / macOS
+├── GUIDE_EXECUTION.md     # Guide complet de compilation, lancement et depannage (FR)
+├── tests/                 # Suite de tests unitaires et d'integration
 └── README.md
 ```
 
@@ -46,10 +51,11 @@ la-revanche-de-snoopy/
 
 ### Avec CMake (Recommande — Windows, Linux, macOS)
 
-1. **Configurer et compiler** :
+1. **Configurer, compiler et tester** :
    ```bash
    cmake -B build
    cmake --build build
+   ctest --test-dir build --output-on-failure
    ```
 
 2. **Lancer le jeu** :
@@ -67,6 +73,12 @@ la-revanche-de-snoopy/
 
 ### Compilation directe sans CMake (Optionnel)
 
+- **Via Make (Linux / WSL / macOS / MinGW)** :
+  ```bash
+  make
+  make test
+  ./snoopy_game
+  ```
 - **Windows** :
   ```cmd
   build.bat
@@ -111,5 +123,5 @@ la-revanche-de-snoopy/
 - Grille **10x20** en console coloree avec controles temps reel (sans appuyer sur `Entree`).
 - Chronometre de **120 secondes** par niveau et calcul du score (`Temps restant x 100`).
 - **3 vies** par partie avec reinitialisation propre du niveau en cas de contact avec une balle, un piege ou a l'expiration du temps.
-- **Sauvegarde et chargement** complets d'une partie en cours (`K` en jeu, option `[3]` au menu).
+- **Sauvegarde et chargement** complets d'une partie en cours (`S` ou `K` en jeu, option `[3]` au menu).
 - **Tableau des 5 meilleurs scores** sauvegarde automatiquement dans `scores.txt`.

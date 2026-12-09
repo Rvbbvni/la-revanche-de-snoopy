@@ -3,13 +3,68 @@
  * @brief Implementation de la gestion des niveaux.
  */
 
+#ifndef _WIN32
+    #define _POSIX_C_SOURCE 200809L
+#else
+    #define WIN32_LEAN_AND_MEAN
+    #include <windows.h>
+#endif
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#if defined(__linux__) && !defined(_WIN32)
+    #include <unistd.h>
+#endif
 #include "../include/level.h"
 #include "../include/constants.h"
 #include "../include/console_utils.h"
+
+static FILE* open_level_file(const char *filepath) {
+    if (!filepath || filepath[0] == '\0') {
+        return NULL;
+    }
+
+    FILE *file = fopen(filepath, "r");
+    if (file) {
+        return file;
+    }
+
+    /* Fallback : chercher relativement au dossier de l'executable */
+    char exePath[MAX_PATH_LEN] = {0};
+    int hasExePath = 0;
+
+#ifdef _WIN32
+    DWORD len = GetModuleFileNameA(NULL, exePath, (DWORD)(sizeof(exePath) - 1));
+    if (len > 0 && len < sizeof(exePath)) {
+        exePath[len] = '\0';
+        hasExePath = 1;
+    }
+#elif defined(__linux__)
+    ssize_t len = readlink("/proc/self/exe", exePath, sizeof(exePath) - 1);
+    if (len > 0 && len < (ssize_t)sizeof(exePath)) {
+        exePath[len] = '\0';
+        hasExePath = 1;
+    }
+#endif
+
+    if (hasExePath) {
+        char *lastSep = strrchr(exePath, '\\');
+        char *slashSep = strrchr(exePath, '/');
+        if (!lastSep || (slashSep && slashSep > lastSep)) {
+            lastSep = slashSep;
+        }
+        if (lastSep) {
+            char altPath[MAX_PATH_LEN * 2];
+            *(lastSep + 1) = '\0';
+            snprintf(altPath, sizeof(altPath), "%s%s", exePath, filepath);
+            file = fopen(altPath, "r");
+        }
+    }
+
+    return file;
+}
 
 static int string_compare_case_insensitive(const char *s1, const char *s2) {
     while (*s1 && *s2) {
@@ -47,25 +102,7 @@ int level_verify_password(const char *password) {
 }
 
 int level_load_from_file(const char *filepath, Level *level, Snoopy *snoopy) {
-    FILE *file = fopen(filepath, "r");
-#ifdef _WIN32
-    if (!file && filepath && filepath[0] != '\0') {
-        /* Fallback : chercher relativement au dossier de l'executable */
-        char exePath[MAX_PATH_LEN] = {0};
-        extern unsigned long __stdcall GetModuleFileNameA(void*, char*, unsigned long);
-        unsigned long len = GetModuleFileNameA(NULL, exePath, sizeof(exePath) - 1);
-        if (len > 0) {
-            char *lastSep = strrchr(exePath, '\\');
-            if (!lastSep) lastSep = strrchr(exePath, '/');
-            if (lastSep) {
-                char altPath[MAX_PATH_LEN * 2];
-                *(lastSep + 1) = '\0';
-                snprintf(altPath, sizeof(altPath), "%s%s", exePath, filepath);
-                file = fopen(altPath, "r");
-            }
-        }
-    }
-#endif
+    FILE *file = open_level_file(filepath);
     if (!file) {
         return 0;
     }

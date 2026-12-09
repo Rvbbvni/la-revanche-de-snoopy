@@ -1,6 +1,6 @@
 /**
  * @file main.c
- * @brief Point d'entree du projet "La revanche de Snoopy".
+ * @brief Point d'entree du jeu "La Revanche de Snoopy".
  * 
  * Initialise l'environnement console et orchestre le menu principal.
  */

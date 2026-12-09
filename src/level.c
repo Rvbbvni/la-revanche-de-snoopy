@@ -48,6 +48,24 @@ int level_verify_password(const char *password) {
 
 int level_load_from_file(const char *filepath, Level *level, Snoopy *snoopy) {
     FILE *file = fopen(filepath, "r");
+#ifdef _WIN32
+    if (!file && filepath && filepath[0] != '\0') {
+        /* Fallback : chercher relativement au dossier de l'executable */
+        char exePath[MAX_PATH_LEN] = {0};
+        extern unsigned long __stdcall GetModuleFileNameA(void*, char*, unsigned long);
+        unsigned long len = GetModuleFileNameA(NULL, exePath, sizeof(exePath) - 1);
+        if (len > 0) {
+            char *lastSep = strrchr(exePath, '\\');
+            if (!lastSep) lastSep = strrchr(exePath, '/');
+            if (lastSep) {
+                char altPath[MAX_PATH_LEN * 2];
+                *(lastSep + 1) = '\0';
+                snprintf(altPath, sizeof(altPath), "%s%s", exePath, filepath);
+                file = fopen(altPath, "r");
+            }
+        }
+    }
+#endif
     if (!file) {
         return 0;
     }
@@ -258,10 +276,10 @@ void level_display(const GameState *state) {
 
     /* Guide des commandes rapides */
     console_set_color(COLOR_DARKGRAY, COLOR_BLACK);
-    printf(" Commandes: Fleches: Bouger | Espace/B: Casser | P: Pause | S: Sauver\n");
+    printf(" Fleches: Bouger | Espace/B: Casser | P: Pause | S/K: Sauver | Echap: Menu\n");
     if (state->isPaused) {
         console_set_color(COLOR_WHITE, COLOR_RED);
-        printf(" *** PARTIE EN PAUSE (Appuyez sur 'P' pour reprendre) ***\n");
+        printf(" *** PARTIE EN PAUSE ('P': Reprendre | 'Echap': Menu) ***\n");
     } else {
         printf("                                                         \n");
     }

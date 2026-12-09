@@ -16,7 +16,7 @@ int menu_display_main(void) {
     console_clear();
     console_set_color(COLOR_LIGHTCYAN, COLOR_BLACK);
     printf("============================================================\n");
-    printf("              LA REVANCHE DE SNOOPY (ING3 2023)             \n");
+    printf("                   LA REVANCHE DE SNOOPY                    \n");
     printf("============================================================\n\n");
 
     console_set_color(COLOR_WHITE, COLOR_BLACK);
@@ -31,6 +31,7 @@ int menu_display_main(void) {
     printf("Votre choix (1-6) : ");
     console_reset_color();
 
+    console_flush_input();
     int choice = 0;
     while (1) {
         if (console_key_pressed()) {
@@ -76,7 +77,8 @@ void menu_display_rules(void) {
 
     printf(" Commandes globales en jeu :\n");
     printf("  - 'P' : Mettre le jeu en Pause / Reprendre.\n");
-    printf("  - 'S' (ou 'K') : Sauvegarder la partie en cours.\n\n");
+    printf("  - 'S' (ou 'K') : Sauvegarder la partie en cours.\n");
+    printf("  - 'Echap' : Quitter la partie et revenir au menu principal.\n\n");
 
     console_set_color(COLOR_LIGHTGREEN, COLOR_BLACK);
     printf("Appuyez sur une touche pour revenir au menu principal...");

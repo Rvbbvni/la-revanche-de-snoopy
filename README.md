@@ -1,23 +1,25 @@
-# Projet Langage C - ING3 Semestre 1 : La Revanche de Snoopy
+# La Revanche de Snoopy
 
-Projet universitaire d'ingenierie (ECE Paris) implementant le celebre jeu **Snoopy's Magic Show** en mode console texte sous Windows en langage C standard (C99).
+Jeu d'arcade et de reflexion en mode console inspire de **Snoopy's Magic Show**, developpe en C (Windows, Linux et macOS).
+
+Guidez Snoopy a travers 4 niveaux remplis d'obstacles, de pieges et de balles rebondissantes pour sauver les 4 oiseaux situes aux coins du plateau avant la fin du chronometre de 120 secondes.
 
 ---
 
-## 📁 Architecture du Projet
+## Structure du Jeu
 
 ```text
-la_revanche_de_snoopy/
+la-revanche-de-snoopy/
 ├── include/
-│   ├── constants.h        # Dimensions de la grille (10x20), codes elements, touches, couleurs
+│   ├── constants.h        # Dimensions de la grille (10x20), identifiants, touches, couleurs
 │   ├── types.h            # Structures de donnees (Position, Snoopy, Ball, Level, GameState)
-│   ├── console_utils.h    # Fonctions utilitaires console (couleurs, curseur, getch non-bloquant)
-│   ├── level.h            # Chargement des fichiers niveaux, affichage de la grille, resolution
-│   ├── snoopy.h           # Deplacements, gestion des collisions, casse de blocs, poussee
-│   ├── ball.h             # Physique diagonale des balles, rebonds muraux, collisions
-│   ├── save.h             # Sauvegarde/chargement d'etat complet et gestion des high scores
-│   ├── menu.h             # Menus interactifs, affichage des regles, mots de passe, scores
-│   └── game.h             # Boucle de jeu temps reel, timer 120s, transitions de niveaux
+│   ├── console_utils.h    # Utilitaires console (couleurs, curseur, clavier non-bloquant, horloge)
+│   ├── level.h            # Chargement et affichage des niveaux
+│   ├── snoopy.h           # Deplacements, collisions, casse et poussee de blocs
+│   ├── ball.h             # Physique diagonale des balles et rebonds sur les murs
+│   ├── save.h             # Sauvegarde/chargement de partie et meilleurs scores
+│   ├── menu.h             # Menus, regles, mots de passe et ecrans de fin
+│   └── game.h             # Boucle principale temps reel et transitions de niveaux
 ├── src/
 │   ├── console_utils.c
 │   ├── level.c
@@ -28,48 +30,57 @@ la_revanche_de_snoopy/
 │   ├── game.c
 │   └── main.c
 ├── levels/
-│   ├── level1.txt         # Niveau 1 : Introduction blocs cassables (#) et oiseau (B)
-│   ├── level2.txt         # Niveau 2 : Blocs a deplacement automatique (>) et case par case (+)
+│   ├── level1.txt         # Niveau 1 : Blocs cassables (#) et balle rebondissante (O)
+│   ├── level2.txt         # Niveau 2 : Blocs a glissement auto (>) et poussables (+)
 │   ├── level3.txt         # Niveau 3 : Blocs pieges mortels (X) et blocs invincibles (=)
 │   └── level4.txt         # Niveau 4 : Blocs clignotants (~) et 2 balles simultanees (O)
-├── Makefile               # Compilation pour MinGW / GNU Make
-├── build.bat              # Script batch de compilation directe pour Windows
+├── CMakeLists.txt         # Configuration de compilation CMake
+├── build.bat              # Script de compilation rapide sous Windows
+├── build.sh               # Script de compilation rapide sous Linux / WSL / macOS
 └── README.md
 ```
 
 ---
 
-## ⚙️ Compilation et Execution
+## Compilation et Lancement
 
-### 🐧 Sous Linux / WSL (Ubuntu Bash)
-1. **Compilation via le script shell** :
-   ```bash
-   ./build.sh
-   ```
-   *(ou simplement `make`)*
+### Avec CMake (Recommande — Windows, Linux, macOS)
 
-2. **Lancement du jeu** :
+1. **Configurer et compiler** :
    ```bash
-   ./snoopy_game
+   cmake -B build
+   cmake --build build
    ```
+
+2. **Lancer le jeu** :
+   - **Windows (PowerShell / CMD)** :
+     ```powershell
+     .\build\snoopy_game.exe
+     ```
+     *(Avec Visual Studio multi-config : `.\build\Debug\snoopy_game.exe`)*
+   - **Linux / WSL / macOS** :
+     ```bash
+     ./build/snoopy_game
+     ```
+
+*(Le dossier `levels/` est automatiquement copie a cote de l'executable lors de la compilation CMake. Vous pouvez aussi ouvrir directement le dossier dans CLion ou tout autre IDE compatible CMake.)*
+
+### Compilation directe sans CMake (Optionnel)
+
+- **Windows** :
+  ```cmd
+  build.bat
+  snoopy_game.exe
+  ```
+- **Linux / WSL / macOS** :
+  ```bash
+  ./build.sh
+  ./snoopy_game
+  ```
 
 ---
 
-### 🪟 Sous Windows (CMD / PowerShell)
-1. **Compilation via le script batch** :
-   ```cmd
-   build.bat
-   ```
-   *(ou `mingw32-make`)*
-
-2. **Lancement du jeu** :
-   ```cmd
-   snoopy_game.exe
-   ```
-
----
-
-## 🎮 Commandes en Jeu
+## Commandes en Jeu
 
 | Action | Touches |
 |---|---|
@@ -78,30 +89,27 @@ la_revanche_de_snoopy/
 | **Gauche** | Flèche Gauche |
 | **Droite** | Flèche Droite |
 | **Casser un bloc** | `Espace` ou `B` |
-| **Pause** | `P` |
-| **Sauvegarde rapide** | `S` (ou `K`) |
+| **Pause / Reprendre** | `P` |
+| **Sauvegarder la partie** | `S` (ou `K`) |
 | **Quitter vers menu** | `Echap` |
 
 ---
 
-## 🔑 Mots de Passe des Niveaux
+## Niveaux et Mots de Passe
 
-| Niveau | Mot de Passe | Specialite / Nouveaute |
+| Niveau | Mot de Passe | Particularites |
 |---|---|---|
-| **Niveau 1** | `SN01` | Blocs cassables simples |
-| **Niveau 2** | `SN02` | Blocs fleches a poussee automatique & case par case |
-| **Niveau 3** | `SN03` | Blocs pieges mortels et passages etroits |
-| **Niveau 4** | `SN04` | Blocs clignotants et 2 balles en jeu |
+| **Niveau 1** | `SN01` | Blocs cassables simples et 1 balle |
+| **Niveau 2** | `SN02` | Blocs fleches a glissement automatique et blocs poussables |
+| **Niveau 3** | `SN03` | Couloirs etroits, blocs invincibles et pieges mortels |
+| **Niveau 4** | `SN04` | Blocs clignotants et 2 balles en simultane |
 
 ---
 
-## 🏆 Criteres de Notation Respectes
-* **Modularite** : Separation stricte des declarations (`include/*.h`) et implementations (`src/*.c`).
-* **Commentaires normalises** : Tous les prototypes en header sont documentes au format standard precisant les parametres `[in]`, `[out]`, `[in,out]` et `@return`.
-* **Cahier des charges complet** :
-  * Matrice 10x20 en console sans bibliotheque graphique.
-  * Pas de touche "Entree" requise pour se deplacer (`_kbhit` / `_getch`).
-  * Balle se deplacant exclusivement en diagonale avec rebond uniquement sur les murs.
-  * Chronometre de 120 secondes avec calcul du score : `Temps restant * 100`.
-  * Sauvegarde complete de la position de tous les elements et reprise.
-  * Menu 6 options, affichage des regles et gestion des mots de passe.
+## Fonctionnalites
+
+- Grille **10x20** en console coloree avec controles temps reel (sans appuyer sur `Entree`).
+- Chronometre de **120 secondes** par niveau et calcul du score (`Temps restant x 100`).
+- **3 vies** par partie avec reinitialisation propre du niveau en cas de contact avec une balle, un piege ou a l'expiration du temps.
+- **Sauvegarde et chargement** complets d'une partie en cours (`K` en jeu, option `[3]` au menu).
+- **Tableau des 5 meilleurs scores** sauvegarde automatiquement dans `scores.txt`.

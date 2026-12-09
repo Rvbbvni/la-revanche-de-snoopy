@@ -22,6 +22,11 @@ int ball_check_collision_snoopy(const Ball *ball, const Snoopy *snoopy) {
 void ball_update(Ball *ball, GameState *state) {
     if (!ball || !ball->active) return;
 
+    if (ball_check_collision_snoopy(ball, &state->snoopy)) {
+        snoopy_lose_life(state);
+        return;
+    }
+
     int nextX = ball->pos.x + ball->dx;
     int nextY = ball->pos.y + ball->dy;
 

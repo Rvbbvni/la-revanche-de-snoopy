@@ -138,6 +138,13 @@ int load_game(const char *filename, GameState *state) {
         goto invalid_save;
     }
 
+    /* Charger les donnees de reference du niveau d'origine (spawn et matrice initiale) */
+    Level baseLevel = {0};
+    baseLevel.levelNumber = loaded.level.levelNumber;
+    char levelPath[MAX_PATH_LEN];
+    snprintf(levelPath, sizeof(levelPath), "levels/level%d.txt", loaded.level.levelNumber);
+    int hasBaseLevel = level_load_from_file(levelPath, &baseLevel, NULL);
+
     /* Lecture position Snoopy */
     if (!read_int(f, &loaded.snoopy.pos.x) ||
         !read_int(f, &loaded.snoopy.pos.y) ||
@@ -157,6 +164,9 @@ int load_game(const char *filename, GameState *state) {
         loaded.level.ballCount < 0 || loaded.level.ballCount > MAX_BALLS) {
         goto invalid_save;
     }
+    if (hasBaseLevel && loaded.level.ballCount != baseLevel.ballCount) {
+        goto invalid_save;
+    }
 
     for (int i = 0; i < loaded.level.ballCount; i++) {
         Ball *ball = &loaded.level.balls[i];
@@ -171,7 +181,8 @@ int load_game(const char *filename, GameState *state) {
             (ball->active != 0 && ball->active != 1)) {
             goto invalid_save;
         }
-        loaded.level.initialBallPositions[i] = ball->pos;
+        loaded.level.initialBallPositions[i] =
+            hasBaseLevel ? baseLevel.initialBallPositions[i] : ball->pos;
     }
 
     /* Lecture de la matrice courante */
@@ -181,7 +192,8 @@ int load_game(const char *filename, GameState *state) {
             if (!read_int(f, &cell) || !is_valid_saved_cell(cell)) goto invalid_save;
 
             loaded.level.matrix[r][c] = cell;
-            loaded.level.initialMatrix[r][c] = cell;
+            loaded.level.initialMatrix[r][c] =
+                hasBaseLevel ? baseLevel.initialMatrix[r][c] : cell;
             if (cell == ID_BIRD) {
                 remainingBirds++;
             }
@@ -190,12 +202,13 @@ int load_game(const char *filename, GameState *state) {
 
     loaded.level.totalBirds = loaded.snoopy.birdsCollected + remainingBirds;
     if (loaded.level.totalBirds < 1 || loaded.level.totalBirds > BIRDS_TO_WIN ||
+        (hasBaseLevel && loaded.level.totalBirds != baseLevel.totalBirds) ||
         (loaded.level.matrix[loaded.snoopy.pos.x][loaded.snoopy.pos.y] != ID_EMPTY &&
          loaded.level.matrix[loaded.snoopy.pos.x][loaded.snoopy.pos.y] != ID_BLOCK_BLINKING)) {
         goto invalid_save;
     }
 
-    loaded.level.snoopySpawn = loaded.snoopy.pos;
+    loaded.level.snoopySpawn = hasBaseLevel ? baseLevel.snoopySpawn : loaded.snoopy.pos;
     loaded.blinkVisible =
         (loaded.level.matrix[loaded.snoopy.pos.x][loaded.snoopy.pos.y] == ID_BLOCK_BLINKING) ? 0 : 1;
 
@@ -250,20 +263,6 @@ int load_game(const char *filename, GameState *state) {
             (loaded.level.initialMatrix[loaded.level.snoopySpawn.x][loaded.level.snoopySpawn.y] != ID_EMPTY &&
              loaded.level.initialMatrix[loaded.level.snoopySpawn.x][loaded.level.snoopySpawn.y] != ID_BLOCK_BLINKING)) {
             goto invalid_save;
-        }
-    } else {
-        /* Fallback pour sauvegardes minimales : recharger la matrice initiale du niveau */
-        char levelPath[MAX_PATH_LEN];
-        Level baseLevel = {0};
-        baseLevel.levelNumber = loaded.level.levelNumber;
-        snprintf(levelPath, sizeof(levelPath), "levels/level%d.txt", loaded.level.levelNumber);
-        if (level_load_from_file(levelPath, &baseLevel, NULL) &&
-            baseLevel.totalBirds == loaded.level.totalBirds) {
-            memcpy(loaded.level.initialMatrix, baseLevel.initialMatrix, sizeof(baseLevel.initialMatrix));
-            loaded.level.snoopySpawn = baseLevel.snoopySpawn;
-            for (int i = 0; i < loaded.level.ballCount && i < baseLevel.ballCount; i++) {
-                loaded.level.initialBallPositions[i] = baseLevel.initialBallPositions[i];
-            }
         }
     }
 

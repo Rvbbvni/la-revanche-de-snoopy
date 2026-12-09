@@ -10,7 +10,7 @@
 
 /**
  * @brief Initialise une nouvelle session de jeu a partir d'un niveau donne.
- * 
+ *
  * @param[out] state Pointeur vers l'etat de jeu a initialiser.
  * @param[in] startingLevel Numero du niveau de depart (1 a TOTAL_LEVELS).
  * @return 1 si l'initialisation a reussi, 0 en cas d'erreur de chargement de niveau.
@@ -53,7 +53,7 @@ void game_update(GameState *state);
 /**
  * @brief Alterne l'etat des blocs clignotants et applique la perte de vie si un bloc
  *        reapparait sur la position de Snoopy.
- * 
+ *
  * @param[in,out] state Pointeur vers l'etat de jeu.
  * @return void
  */

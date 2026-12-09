@@ -51,6 +51,32 @@ int save_game(const char *filename, const GameState *state) {
         fprintf(f, "\n");
     }
 
+    /* Etat etendu : clignotement, spawn initial, balles initiales, blocs pousses, matrice initiale */
+    fprintf(f, "%d %d %d\n",
+            state->blinkVisible ? 1 : 0,
+            state->level.snoopySpawn.x,
+            state->level.snoopySpawn.y);
+
+    for (int i = 0; i < state->level.ballCount; i++) {
+        fprintf(f, "%d %d\n",
+                state->level.initialBallPositions[i].x,
+                state->level.initialBallPositions[i].y);
+    }
+
+    for (int r = 0; r < MAP_ROWS; r++) {
+        for (int c = 0; c < MAP_COLS; c++) {
+            fprintf(f, "%d ", state->level.pushedBlocks[r][c] ? 1 : 0);
+        }
+        fprintf(f, "\n");
+    }
+
+    for (int r = 0; r < MAP_ROWS; r++) {
+        for (int c = 0; c < MAP_COLS; c++) {
+            fprintf(f, "%d ", state->level.initialMatrix[r][c]);
+        }
+        fprintf(f, "\n");
+    }
+
     fclose(f);
     return 1;
 }
@@ -159,7 +185,7 @@ int load_game(const char *filename, GameState *state) {
             hasBaseLevel ? baseLevel.initialBallPositions[i] : ball->pos;
     }
 
-    /* Lecture de la matrice */
+    /* Lecture de la matrice courante */
     for (int r = 0; r < MAP_ROWS; r++) {
         for (int c = 0; c < MAP_COLS; c++) {
             int cell;
@@ -183,6 +209,63 @@ int load_game(const char *filename, GameState *state) {
     }
 
     loaded.level.snoopySpawn = hasBaseLevel ? baseLevel.snoopySpawn : loaded.snoopy.pos;
+    loaded.blinkVisible =
+        (loaded.level.matrix[loaded.snoopy.pos.x][loaded.snoopy.pos.y] == ID_BLOCK_BLINKING) ? 0 : 1;
+
+    /* Lecture de la section etendue si presente */
+    int blinkFlag = 0;
+    if (read_int(f, &blinkFlag)) {
+        if ((blinkFlag != 0 && blinkFlag != 1) ||
+            !read_int(f, &loaded.level.snoopySpawn.x) ||
+            !read_int(f, &loaded.level.snoopySpawn.y) ||
+            loaded.level.snoopySpawn.x < 0 || loaded.level.snoopySpawn.x >= MAP_ROWS ||
+            loaded.level.snoopySpawn.y < 0 || loaded.level.snoopySpawn.y >= MAP_COLS) {
+            goto invalid_save;
+        }
+        loaded.blinkVisible = blinkFlag;
+
+        for (int i = 0; i < loaded.level.ballCount; i++) {
+            if (!read_int(f, &loaded.level.initialBallPositions[i].x) ||
+                !read_int(f, &loaded.level.initialBallPositions[i].y) ||
+                loaded.level.initialBallPositions[i].x < 0 ||
+                loaded.level.initialBallPositions[i].x >= MAP_ROWS ||
+                loaded.level.initialBallPositions[i].y < 0 ||
+                loaded.level.initialBallPositions[i].y >= MAP_COLS) {
+                goto invalid_save;
+            }
+        }
+
+        for (int r = 0; r < MAP_ROWS; r++) {
+            for (int c = 0; c < MAP_COLS; c++) {
+                int pushed = 0;
+                if (!read_int(f, &pushed) || (pushed != 0 && pushed != 1)) {
+                    goto invalid_save;
+                }
+                loaded.level.pushedBlocks[r][c] = pushed;
+            }
+        }
+
+        int initialBirds = 0;
+        for (int r = 0; r < MAP_ROWS; r++) {
+            for (int c = 0; c < MAP_COLS; c++) {
+                int cell = 0;
+                if (!read_int(f, &cell) || !is_valid_saved_cell(cell)) {
+                    goto invalid_save;
+                }
+                loaded.level.initialMatrix[r][c] = cell;
+                if (cell == ID_BIRD) {
+                    initialBirds++;
+                }
+            }
+        }
+
+        if (initialBirds != loaded.level.totalBirds ||
+            (loaded.level.initialMatrix[loaded.level.snoopySpawn.x][loaded.level.snoopySpawn.y] != ID_EMPTY &&
+             loaded.level.initialMatrix[loaded.level.snoopySpawn.x][loaded.level.snoopySpawn.y] != ID_BLOCK_BLINKING)) {
+            goto invalid_save;
+        }
+    }
+
     strncpy(loaded.level.password, level_get_password(loaded.level.levelNumber), MAX_PASSWORD_LEN - 1);
     loaded.level.password[MAX_PASSWORD_LEN - 1] = '\0';
 
@@ -190,8 +273,6 @@ int load_game(const char *filename, GameState *state) {
     loaded.isGameOver = 0;
     loaded.isVictory = 0;
     loaded.quitRequested = 0;
-    loaded.blinkVisible =
-        (loaded.level.matrix[loaded.snoopy.pos.x][loaded.snoopy.pos.y] == ID_BLOCK_BLINKING) ? 0 : 1;
 
     fclose(f);
     *state = loaded;

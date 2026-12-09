@@ -3,6 +3,8 @@
 /cmake-build-*/
 /snoopy_game
 /snoopy_game.exe
+/test_snoopy
+/test_snoopy.exe
 /src/*.o
 
 # Local game data
